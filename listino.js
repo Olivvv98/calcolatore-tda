@@ -27,7 +27,7 @@ const LISTINO = {
     {id:'9',   nome:'9x21',  tagli:{5:5,10:10,20:17},            colpo:1},
     {id:'223', nome:'.223',  tagli:{5:10,10:20,20:30,40:50},      colpo:2},
     {id:'762', nome:'7,62',  tagli:{5:10,10:20,20:30,40:50},      colpo:2},
-    {id:'12',  nome:'12x70', tagli:{5:8,10:14},              colpo:1.5},
+    {id:'12',  nome:'12x70', tagli:{5:8,10:14},              colpo:2},
     {id:'308', nome:'.308',  tagli:{5:15,10:25,15:35,20:40}, colpo:3}
   ],
   scontiPercentuali: [5,10,15],
