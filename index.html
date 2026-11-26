@@ -79,6 +79,7 @@ summary{cursor:pointer;padding:8px 0;font-weight:500;list-style-position:inside}
 .sum div:last-child{border-bottom:0}
 .sum .big{font-size:18px;font-weight:700;color:var(--gold)}
 textarea{min-height:220px;font-size:13px;line-height:1.45;white-space:pre;overflow-x:auto}
+textarea.nota{min-height:64px;font-size:15px;line-height:1.4;white-space:pre-wrap;overflow-x:hidden;resize:vertical}
 .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
 .errors{color:var(--err);font-size:14px;margin:8px 0 0;padding-left:18px}
 .note{font-size:13px;color:var(--muted)}
@@ -182,6 +183,8 @@ summary{font-size:14px}
     </div>
     <button class="link hidden" id="istr-del" type="button">Rimuovi questo istruttore dall’elenco</button>
     <p class="note" id="campo-note"></p>
+    <label for="d-nota">Note della giornata (facoltative)</label>
+    <textarea id="d-nota" class="nota" rows="2"></textarea>
   </section>
 
   <h2>Partecipanti</h2>
@@ -232,7 +235,7 @@ const uid=()=>Math.random().toString(36).slice(2,9);
 function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 /* pagamento: chi = 'self' o id di un altro partecipante; metodo = Contanti | Bonifico | Misto; cash = contanti se Misto */
 function nuovo(){return {id:uid(),nome:'',pac:'',ore:1,tariffa:LISTINO.pacchetti.find(x=>x.orario).prezzo,extra:{},tess:false,
-  vou:false,vcod:'',vente:'TDA',vval:'',sc:'',scEur:'',motivo:'',chi:'self',metodo:'Contanti',cash:''}}
+  vou:false,vcod:'',vente:'TDA',vval:'',sc:'',scEur:'',motivo:'',chi:'self',metodo:'Contanti',cash:'',paid:'',nota:''}}
 function migra(old){
   // giornata salvata con la vecchia sezione pagamenti: si tiene il primo pagamento
   (old.p||[]).forEach(p=>{
@@ -285,18 +288,22 @@ function calc(p){
   const vval=p.vou?Math.max(0,num(p.vval)):0;
   const buono=r2(Math.min(vval,netto)), residuo=r2(vval-buono);
   const dovuto=r2(netto-buono);
-  // pagamento: un solo pagatore; con "Misto" i contanti sono indicati e il resto va a bonifico
+  // pagamento: un solo pagatore. L'importo incassato è quello scritto a mano (es. arrotondato);
+  // se il campo è vuoto è il dovuto. Con "Misto" si indicano i contanti e il resto va a bonifico.
   const chi=(p.chi&&p.chi!=='self')?p.chi:p.id;
+  const manuale=String(p.paid??'').trim()!=='';
+  const incassato=dovuto>0?r2(manuale?Math.max(0,num(p.paid)):dovuto):0;
+  const diff=dovuto>0?r2(incassato-dovuto):0; // + arrotondamento in eccesso, − importo mancante
   let contanti=0,bonifico=0;
-  if(dovuto>0){
-    if(p.metodo==='Misto'){contanti=r2(Math.min(dovuto,Math.max(0,num(p.cash))));bonifico=r2(dovuto-contanti)}
-    else if(p.metodo==='Bonifico')bonifico=dovuto;
-    else contanti=dovuto;
+  if(incassato>0){
+    if(p.metodo==='Misto'){contanti=r2(Math.min(incassato,Math.max(0,num(p.cash))));bonifico=r2(incassato-contanti)}
+    else if(p.metodo==='Bonifico')bonifico=incassato;
+    else contanti=incassato;
   }
   const righe=[];
   if(contanti)righe.push({chi,metodo:'Contanti',imp:contanti});
   if(bonifico)righe.push({chi,metodo:'Bonifico',imp:bonifico});
-  return {pk,pkg,righeCal,extra,base,ing,tes,listino,sconto,scLab,netto,vval,buono,residuo,dovuto,contanti,bonifico,righe};
+  return {pk,pkg,righeCal,extra,base,ing,tes,listino,sconto,scLab,netto,vval,buono,residuo,dovuto,incassato,diff,manuale,contanti,bonifico,righe};
 }
 function sigla(p,c){
   const parts=[];
@@ -345,8 +352,11 @@ function payBox(p){
       <div class="seg" role="group" aria-label="Come paga">
         ${METODI_UI.map(([v,l])=>`<button type="button" data-act="met" data-v="${v}" aria-pressed="${p.metodo===v}">${l}</button>`).join('')}
       </div>
+      <p class="q">3. Quanto ha pagato? (€)</p>
+      <input type="number" min="0" step="0.5" inputmode="decimal" data-f="paid" value="${esc(p.paid)}" aria-label="Importo realmente pagato">
+      <p class="hint" data-out="paidhint"></p>
       <div class="split hidden" data-box="mixed">
-        <div><label>Quanti contanti? (€)</label><input type="number" min="0" step="1" inputmode="decimal" data-f="cash" value="${esc(p.cash)}" placeholder="€"></div>
+        <div><label>Di cui in contanti (€)</label><input type="number" min="0" step="1" inputmode="decimal" data-f="cash" value="${esc(p.cash)}"></div>
         <div><label>Il resto, in bonifico</label><div class="auto" data-out="bank"></div></div>
       </div>
     </div>
@@ -389,6 +399,9 @@ function card(p,i){
     <p class="sublabel">Pagamento</p>
     <div class="pay">${payBox(p)}</div>
 
+    <label>Note (facoltative)</label>
+    <textarea class="nota" data-f="nota" rows="2" aria-label="Note su questo partecipante">${esc(p.nota)}</textarea>
+
     <div class="msg-err" data-out="err"></div>
     <details><summary>Dettaglio del calcolo</summary><div class="det" data-out="det"></div></details>
     <div class="calc">
@@ -421,6 +434,7 @@ function render(){
   $('#d-campo').innerHTML=LISTINO.campi.map(c=>opt(c.id,c.nome,S.campo)).join('');
   $('#d-ingresso').value=S.ingresso??'';
   renderIstr();
+  $('#d-nota').value=S.nota||'';
   $('#plist').innerHTML=S.p.map(card).join('');
   update();
 }
@@ -478,13 +492,19 @@ function update(){
     el.querySelector('[data-box="mixed"]').classList.toggle('hidden',p.metodo!=='Misto');
     el.querySelector('[data-out="bank"]').textContent=eur(c.bonifico);
     el.querySelector('[data-out="dov2"]').textContent=eur(c.dovuto);
+    const inPaid=el.querySelector('input[data-f="paid"]');
+    inPaid.placeholder=String(c.dovuto).replace('.',',');
+    el.querySelector('[data-out="paidhint"]').textContent=
+      !c.manuale?`Lascia vuoto se ha pagato esattamente ${eur(c.dovuto)}. Se ha arrotondato, scrivi quanto ha dato.`:
+      c.diff>0?`Arrotondamento: +${eur(c.diff)} rispetto al dovuto di ${eur(c.dovuto)}.`:
+      c.diff<0?`Mancano ${eur(-c.diff)} rispetto al dovuto di ${eur(c.dovuto)}.`:'Importo uguale al dovuto.';
     const quando=[];
     if(c.contanti)quando.push('contanti '+eur(c.contanti));
     if(c.bonifico)quando.push('bonifico '+eur(c.bonifico));
     const chiPaga=altro?nomeDi(p.chi):(primo||'Il partecipante');
     const altriPaga=forOthers[p.id];
     el.querySelector('[data-out="recap"]').textContent=nulla?'':
-      `${chiPaga} paga ${quando.join(' + ')}.`+(altriPaga.length?` ${primo||'Questo partecipante'} paga anche per: ${altriPaga.join(', ')}.`:'');
+      `${chiPaga} paga ${quando.join(' + ')||eur(0)}.`+(altriPaga.length?` ${primo||'Questo partecipante'} paga anche per: ${altriPaga.join(', ')}.`:'');
     el.querySelector('[data-out="recap"]').classList.toggle('hidden',nulla);
     // dettaglio
     const det=[];
@@ -509,25 +529,27 @@ function update(){
     if(p.vou&&!num(p.vval))pe.push('Indica il valore del buono.');
     if(c.dovuto>0&&p.metodo==='Misto'){
       if(!num(p.cash))pe.push('Indica quanti contanti paga (il resto va in bonifico).');
-      else if(num(p.cash)>c.dovuto)pe.push(`I contanti superano il dovuto di ${eur(num(p.cash)-c.dovuto)}.`);
+      else if(num(p.cash)>c.incassato)pe.push(`I contanti superano l’importo pagato di ${eur(num(p.cash)-c.incassato)}.`);
     }
     el.querySelector('[data-out="err"]').textContent=pe.join(' ');
     el.classList.toggle('err',pe.length>0);
     pe.forEach(x=>errs.push(n+': '+x));
   });
   // riepilogo
-  let L=0,SC=0,BU=0,RES=0,nb=0;const M={};LISTINO.metodi.forEach(m=>M[m]=0);
-  S.p.forEach(p=>{const c=C[p.id];L+=c.listino;SC+=c.sconto;BU+=c.buono;RES+=c.residuo;if(p.vou)nb++;c.righe.forEach(r=>M[r.metodo]=(M[r.metodo]||0)+r.imp)});
+  let L=0,SC=0,BU=0,RES=0,nb=0,DF=0;const M={};LISTINO.metodi.forEach(m=>M[m]=0);
+  S.p.forEach(p=>{const c=C[p.id];L+=c.listino;SC+=c.sconto;BU+=c.buono;RES+=c.residuo;DF+=c.diff;if(p.vou)nb++;c.righe.forEach(r=>M[r.metodo]=(M[r.metodo]||0)+r.imp)});
+  DF=r2(DF);
   const inc=Object.values(M).reduce((a,b)=>a+b,0);
-  const quadra=Math.abs(L-SC-BU-inc)<0.005;
+  const quadra=Math.abs(L-SC-BU+DF-inc)<0.005;
   $('#sum').innerHTML=`
     <div><span>Partecipanti</span><span>${S.p.length}</span></div>
     <div><span>Totale a listino</span><span>${eur(L)}</span></div>
     <div><span>Sconti</span><span>${eur(-SC)}</span></div>
     <div><span>Buoni usati (${nb})</span><span>${eur(-BU)}</span></div>
+    ${DF?`<div><span>${DF>0?'Arrotondamenti':'Importi mancanti'}</span><span>${DF>0?'+':''}${eur(DF)}</span></div>`:''}
     ${LISTINO.metodi.filter(m=>m!=='Contanti').map(m=>`<div><span>Incassato – ${m.toLowerCase()}</span><span>${eur(M[m])}</span></div>`).join('')}
     <div class="big"><span>Contanti da consegnare</span><span>${eur(M.Contanti)}</span></div>
-    <div><span>Controllo</span><span class="${quadra?'ok':'flag'}">${quadra?'Listino = sconti + buoni + incassi':'Non quadra: controlla i pagamenti'}</span></div>
+    <div><span>Controllo</span><span class="${quadra?'ok':'flag'}">${quadra?'Listino − sconti − buoni ± differenze = incassi':'Non quadra: controlla i pagamenti'}</span></div>
     ${RES?`<div><span>Residuo sui buoni</span><span>${eur(RES)}</span></div>`:''}`;
   $('#bar-cash').textContent=eur(M.Contanti);$('#bar-bank').textContent=eur(M.Bonifico||0);
   // messaggio
@@ -546,9 +568,15 @@ function update(){
     if(byOthers[p.id].length)note.push('Pagato da '+byOthers[p.id].join(', '));
     if(p.vou)note.push(`Buono ${p.vcod.trim()||'?'} ${p.vente} ${eur(c.vval)}`+(c.residuo?` (residuo ${eur(c.residuo)})`:''));
     if(c.sconto)note.push(`Sconto ${c.scLab==eur(c.sconto)?eur(c.sconto):c.scLab+' = '+eur(c.sconto)}: ${p.motivo.trim()||'motivo?'}`);
+    if(c.diff>0)note.push(`Arrotondato: dovuto ${eur(c.dovuto)}, pagato ${eur(c.incassato)}`);
+    else if(c.diff<0)note.push(`Pagato ${eur(c.incassato)} su ${eur(c.dovuto)} dovuti: mancano ${eur(-c.diff)}`);
+    const nota=String(p.nota||'').replace(/\s*\n\s*/g,' ').trim();
+    if(nota)note.push(nota);
     lines.push([nomeDi(p.id),sigla(p,c),eur(c.listino),eur(incP),metodo,note.join('; ')].join(' | '));
   });
-  lines.push('',`Listino ${eur(L)} – Sconti ${eur(SC)} – Buoni ${eur(BU)} – Incassato ${eur(inc)}`);
+  lines.push('',`Listino ${eur(L)} – Sconti ${eur(SC)} – Buoni ${eur(BU)}`+(DF?` – ${DF>0?'Arrotondamenti':'Importi mancanti'} ${eur(DF)}`:'')+` – Incassato ${eur(inc)}`);
+  const notaG=String(S.nota||'').trim();
+  if(notaG)lines.push('','Note: '+notaG);
   $('#out').value=lines.join('\n');
   $('#errors').innerHTML=errs.map(x=>`<li>${esc(x)}</li>`).join('');
   $('#copy').disabled=$('#wa').disabled=errs.length>0;
@@ -563,6 +591,7 @@ function onEdit(t){
     if(t.value==='__new'){apriNuovoIstr();return}
     S.istr=t.value;$('#istr-new').classList.add('hidden');renderIstr();
   }
+  else if(t.id==='d-nota')S.nota=t.value;
   else if(t.id==='d-ingresso')S.ingresso=t.value;
   else if(t.id==='d-campo')S.campo=t.value;
   else{
@@ -616,7 +645,7 @@ $('#copy').onclick=async()=>{
 $('#wa').onclick=()=>window.open('https://wa.me/?text='+encodeURIComponent($('#out').value),'_blank');
 $('#reset').onclick=()=>{
   if(!confirm('Cancellare i dati di questa giornata da questo dispositivo?'))return;
-  S={data:today(),campo:S.campo,ingresso:S.ingresso,istr:S.istr,p:[nuovo()]};render();
+  S={data:today(),campo:S.campo,ingresso:S.ingresso,istr:S.istr,nota:'',p:[nuovo()]};render();
 };
 
 /* listino visibile */
