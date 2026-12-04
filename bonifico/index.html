@@ -106,7 +106,7 @@ button.done{border-color:var(--gold);color:var(--gold)}
   });
   var all=document.getElementById('all');
   all.addEventListener('click',function(){
-    var t=['Beneficiario: '+val('nome'),'IBAN: '+val('iban'),'BIC/SWIFT: '+val('bic')].join(String.fromCharCode(10));
+    var t=[val('nome'),val('iban'),val('bic')].join(String.fromCharCode(10));
     copy(t).then(function(){flash(all);},function(){fail();});
   });
 })();
