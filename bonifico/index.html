@@ -111,44 +111,50 @@ button.sm{min-height:40px;font-size:12px;padding:6px 12px}
   var status=document.getElementById('status');
   var HINT=status.textContent;
 
+  // 1) metodo "classico" subito, dentro il tocco dell'utente (il più compatibile)
+  // 2) API moderna degli appunti  3) se tutto fallisce, seleziona il testo
+  function legacyCopy(text){
+    var t=document.createElement('textarea');t.value=text;t.setAttribute('readonly','');t.setAttribute('aria-hidden','true');
+    t.style.cssText='position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px';
+    document.body.appendChild(t);
+    var ok=false;
+    try{t.focus({preventScroll:true});t.select();t.setSelectionRange(0,text.length);ok=document.execCommand('copy');}catch(e){}
+    document.body.removeChild(t);
+    return ok;
+  }
   function copy(text){
+    if(legacyCopy(text)){return Promise.resolve();}
     if(navigator.clipboard&&window.isSecureContext){return navigator.clipboard.writeText(text);}
-    return new Promise(function(ok,ko){
-      var t=document.createElement('textarea');t.value=text;t.setAttribute('readonly','');
-      t.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(t);
-      t.select();t.setSelectionRange(0,t.value.length);
-      try{document.execCommand('copy')?ok():ko();}catch(e){ko(e);}
-      document.body.removeChild(t);
-    });
+    return Promise.reject(new Error('no clipboard'));
   }
   function flash(btn,msg,label){
     var old=btn.textContent;btn.textContent=label||'Copiato ✓';btn.classList.add('done');status.textContent=msg;
     setTimeout(function(){btn.textContent=old;btn.classList.remove('done');status.textContent=HINT;},1800);
   }
-  function fail(){status.textContent='Copia non riuscita: tieni premuto sul testo e scegli "Copia".';}
+  function fail(id){
+    var el=id&&document.getElementById(id);
+    if(el){var r=document.createRange();r.selectNodeContents(el);var sel=window.getSelection();sel.removeAllRanges();sel.addRange(r);
+      status.textContent='Testo selezionato: tocca "Copia" nel menu che compare. / Text selected: tap "Copy".';}
+    else{status.textContent='Copia non riuscita: seleziona il testo e scegli "Copia".';}
+  }
 
   function val(id){return id==='iban'?raw:document.getElementById(id).textContent.trim();}
   var MSG={nome:'Beneficiario copiato.',iban:'IBAN copiato.'};
   document.querySelectorAll('button[data-target]').forEach(function(b){
     b.addEventListener('click',function(){
       var id=b.dataset.target;
-      copy(val(id)).then(function(){flash(b,MSG[id]||'Copiato.',b.classList.contains('sm')?'Copied ✓':'Copiato ✓');},fail);
+      copy(val(id)).then(function(){flash(b,MSG[id]||'Copiato.',b.classList.contains('sm')?'Copied ✓':'Copiato ✓');},function(){fail(id);});
     });
   });
   var allintl=document.getElementById('allintl');
   allintl.addEventListener('click',function(){
-    var t='Beneficiary: '+nome+'
-Beneficiary address: '+val('addr')+'
-IBAN: '+raw+'
-BIC/SWIFT: '+val('bic')+
-          '
-Bank: '+val('bank')+'
-Intermediary BIC: '+val('ibic');
-    copy(t).then(function(){flash(allintl,'All international details copied.','Copied ✓');},fail);
+    var t=['Beneficiary: '+nome,'Beneficiary address: '+val('addr'),'IBAN: '+raw,'BIC/SWIFT: '+val('bic'),
+           'Bank: '+val('bank'),'Intermediary BIC: '+val('ibic')].join('\n');
+    copy(t).then(function(){flash(allintl,'All international details copied.','Copied ✓');},function(){fail();});
   });
   var all=document.getElementById('all');
   all.addEventListener('click',function(){
-    copy('Beneficiario: '+nome+'\nIBAN: '+raw).then(function(){flash(all,'Beneficiario e IBAN copiati.');},fail);
+    copy('Beneficiario: '+nome+'\nIBAN: '+raw).then(function(){flash(all,'Beneficiario e IBAN copiati.');},function(){fail();});
   });
 })();
 </script>
