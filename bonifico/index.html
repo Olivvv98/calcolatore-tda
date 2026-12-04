@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Dati per il bonifico – Tactical Defence Academy</title>
+<link rel="icon" type="image/png" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="theme-color" content="#000000">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#1B1B1B;--card:#232323;--line:#3A3A3A;--ink:#F2F2F2;--muted:#A8A8A8;--gold:#E8AC46;--on-gold:#1B1B1B}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.5 "Open Sans",Arial,sans-serif;
+  padding:env(safe-area-inset-top) 0 calc(24px + env(safe-area-inset-bottom))}
+header{background:#000;display:flex;justify-content:center;padding:14px 16px}
+header img{width:56px;height:56px;display:block}
+main{max-width:520px;margin:0 auto;padding:28px 16px 0}
+h1{font-family:Orbitron,"Arial Black",sans-serif;font-weight:900;text-transform:uppercase;letter-spacing:.5px;
+  font-size:clamp(20px,6.4vw,30px);line-height:1.15;margin:0 0 6px;text-align:center}
+.sub{margin:0 0 26px;text-align:center;color:var(--gold);font-family:Orbitron,sans-serif;font-weight:500;
+  font-size:13px;letter-spacing:1px;text-transform:uppercase}
+.field{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--gold);padding:14px 14px 16px;margin-bottom:14px}
+.label{font-family:Orbitron,sans-serif;font-weight:500;font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+.value{font-size:19px;font-weight:600;line-height:1.35;margin:0 0 14px;word-break:break-word;user-select:all;-webkit-user-select:all}
+.value.iban{font-family:ui-monospace,"SF Mono",Consolas,Menlo,monospace;font-size:clamp(16px,5vw,21px);letter-spacing:.5px}
+button{font:inherit;cursor:pointer;border-radius:0;min-height:48px;width:100%;
+  font-family:Orbitron,sans-serif;font-weight:700;font-size:14px;letter-spacing:1px;text-transform:uppercase;
+  background:var(--gold);color:var(--on-gold);border:2px solid var(--gold);padding:10px 16px;transition:background .15s,color .15s}
+button:hover{background:transparent;color:var(--gold)}
+button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+button.done{background:#fff;border-color:#fff;color:var(--on-gold)}
+button.all{background:transparent;color:var(--gold);margin-top:6px}
+button.all:hover{background:var(--gold);color:var(--on-gold)}
+.hint{text-align:center;color:var(--muted);font-size:13px;margin:22px 0 0}
+</style>
+</head>
+<body>
+<header><img src="../icon-192.png" alt="Tactical Defence Academy" width="56" height="56"></header>
+<main>
+  <h1>Dati per il bonifico</h1>
+  <p class="sub">Tactical Defence Academy</p>
+
+  <section class="field">
+    <p class="label">Beneficiario</p>
+    <p class="value" id="nome">TACTICAL DEFENCE ACADEMY S.S.D. A R.L.</p>
+    <button type="button" data-target="nome">Copia beneficiario</button>
+  </section>
+
+  <section class="field">
+    <p class="label">IBAN</p>
+    <p class="value iban" id="iban" data-raw="IT07H3689301600000000008985">IT07 H368 9301 6000 0000 0089 85</p>
+    <button type="button" data-target="iban">Copia IBAN</button>
+  </section>
+
+  <button type="button" class="all" id="all">Copia tutto</button>
+  <p class="hint" id="status" role="status" aria-live="polite">Tocca un pulsante per copiare, poi incolla nell'app della tua banca.</p>
+</main>
+<script>
+(function(){
+  var ibanEl=document.getElementById('iban');
+  // IBAN mostrato a gruppi di 4 per leggerlo meglio, copiato senza spazi
+  var raw=ibanEl.dataset.raw.replace(/\s+/g,'').toUpperCase();
+  ibanEl.textContent=raw.replace(/(.{4})/g,'$1 ').trim();
+  var nome=document.getElementById('nome').textContent.trim();
+  var status=document.getElementById('status');
+  var HINT=status.textContent;
+
+  function copy(text){
+    if(navigator.clipboard&&window.isSecureContext){return navigator.clipboard.writeText(text);}
+    return new Promise(function(ok,ko){
+      var t=document.createElement('textarea');t.value=text;t.setAttribute('readonly','');
+      t.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(t);
+      t.select();t.setSelectionRange(0,t.value.length);
+      try{document.execCommand('copy')?ok():ko();}catch(e){ko(e);}
+      document.body.removeChild(t);
+    });
+  }
+  function flash(btn,msg){
+    var old=btn.textContent;btn.textContent='Copiato ✓';btn.classList.add('done');status.textContent=msg;
+    setTimeout(function(){btn.textContent=old;btn.classList.remove('done');status.textContent=HINT;},1800);
+  }
+  function fail(){status.textContent='Copia non riuscita: tieni premuto sul testo e scegli "Copia".';}
+
+  document.querySelectorAll('button[data-target]').forEach(function(b){
+    b.addEventListener('click',function(){
+      var id=b.dataset.target;
+      var text=id==='iban'?raw:nome;
+      copy(text).then(function(){flash(b,id==='iban'?'IBAN copiato.':'Beneficiario copiato.');},fail);
+    });
+  });
+  var all=document.getElementById('all');
+  all.addEventListener('click',function(){
+    copy('Beneficiario: '+nome+'\nIBAN: '+raw).then(function(){flash(all,'Beneficiario e IBAN copiati.');},fail);
+  });
+})();
+</script>
+</body>
+</html>
