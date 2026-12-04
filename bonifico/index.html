@@ -13,26 +13,27 @@
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Open+Sans:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#1B1B1B;--card:#222;--line:#333;--ink:#F2F2F2;--muted:#9A9A9A;--gold:#E8AC46;
-  --vs:min(18px,calc((100vw - 64px)/16.8))}
+  --vs:min(18px,calc((100vw - 142px)/16.2))}
 *,*::before,*::after{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.5 "Open Sans",Arial,sans-serif;
   padding:env(safe-area-inset-top) 0 calc(24px + env(safe-area-inset-bottom))}
 header{background:#000;border-bottom:2px solid var(--gold);display:flex;justify-content:center;padding:12px 16px}
 header img{width:52px;height:52px;display:block}
-main{max-width:480px;margin:0 auto;padding:28px 16px 0}
+main{max-width:480px;margin:0 auto;padding:28px 12px 0}
 h1{font-family:Orbitron,"Arial Black",sans-serif;font-weight:900;text-transform:uppercase;letter-spacing:.5px;
   font-size:clamp(18px,6vw,26px);line-height:1.2;margin:0 0 4px;text-align:center}
 .sub{margin:0 0 22px;text-align:center;color:var(--muted);font-size:14px}
 .card{background:var(--card);border:1px solid var(--line)}
-.row{padding:14px 16px;border-top:1px solid var(--line)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-top:1px solid var(--line)}
 .row:first-child{border-top:0}
-.head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:4px}
-.label{font-size:13px;color:var(--muted)}
+.txt{min-width:0;flex:1}
+.label{display:block;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);margin-bottom:2px}
 .value{margin:0;font-size:var(--vs);font-weight:600;line-height:1.4;word-break:break-word;user-select:all;-webkit-user-select:all}
 .value.mono{font-family:ui-monospace,"SF Mono",Consolas,Menlo,monospace;font-weight:500;white-space:nowrap;word-break:normal}
-button{font:inherit;font-size:13px;cursor:pointer;border-radius:4px;min-width:72px;min-height:32px;padding:3px 12px;
+button{font:inherit;font-size:13px;cursor:pointer;border-radius:4px;width:64px;flex:none;min-height:34px;padding:3px 4px;text-align:center;
   background:transparent;color:var(--ink);border:1px solid #555;transition:border-color .15s,color .15s}
+button.all{width:100%;min-height:40px;margin-top:12px;font-size:14px;border-color:#777}
 button:hover{border-color:var(--ink)}
 button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 button.done{border-color:var(--gold);color:var(--gold)}
@@ -47,18 +48,19 @@ button.done{border-color:var(--gold);color:var(--gold)}
 
   <div class="card">
     <div class="row">
-      <div class="head"><span class="label">Beneficiario</span><button type="button" data-target="nome">Copia</button></div>
-      <p class="value" id="nome">TACTICAL DEFENCE ACADEMY S.S.D. A R.L.</p>
+      <div class="txt"><span class="label">Beneficiario</span><p class="value" id="nome">TACTICAL DEFENCE ACADEMY S.S.D. A R.L.</p></div>
+      <button type="button" data-target="nome">Copia</button>
     </div>
     <div class="row">
-      <div class="head"><span class="label">IBAN</span><button type="button" data-target="iban">Copia</button></div>
-      <p class="value mono" id="iban">IT07H3689301600000000008985</p>
+      <div class="txt"><span class="label">IBAN</span><p class="value mono" id="iban">IT07H3689301600000000008985</p></div>
+      <button type="button" data-target="iban">Copia</button>
     </div>
     <div class="row">
-      <div class="head"><span class="label">BIC / SWIFT</span><button type="button" data-target="bic">Copia</button></div>
-      <p class="value mono" id="bic">VIMNITM2XXX</p>
+      <div class="txt"><span class="label">BIC / SWIFT</span><p class="value mono" id="bic">VIMNITM2XXX</p></div>
+      <button type="button" data-target="bic">Copia</button>
     </div>
   </div>
+  <button type="button" class="all" id="all">Copia tutto</button>
 
   <p class="hint" id="status" role="status" aria-live="polite"></p>
 </main>
@@ -83,23 +85,29 @@ button.done{border-color:var(--gold);color:var(--gold)}
     return Promise.reject(new Error('no clipboard'));
   }
   function flash(btn){
-    var old=btn.textContent;btn.textContent='Copiato ✓';btn.classList.add('done');
+    var old=btn.textContent;btn.textContent='Copiato';btn.classList.add('done');
     setTimeout(function(){btn.textContent=old;btn.classList.remove('done');},1800);
   }
   function fail(id){
-    var el=document.getElementById(id);
-    var r=document.createRange();r.selectNodeContents(el);
-    var sel=window.getSelection();sel.removeAllRanges();sel.addRange(r);
-    status.textContent='Testo selezionato: tocca "Copia" nel menu che compare.';
+    var el=id&&document.getElementById(id);
+    if(el){var r=document.createRange();r.selectNodeContents(el);
+      var sel=window.getSelection();sel.removeAllRanges();sel.addRange(r);
+      status.textContent='Testo selezionato: tocca "Copia" nel menu che compare.';}
+    else{status.textContent='Copia non riuscita: seleziona il testo e scegli "Copia".';}
     setTimeout(function(){status.textContent='';},5000);
   }
+  function val(id){return document.getElementById(id).textContent.trim();}
 
   document.querySelectorAll('button[data-target]').forEach(function(b){
     b.addEventListener('click',function(){
       var id=b.dataset.target;
-      var text=document.getElementById(id).textContent.trim();
-      copy(text).then(function(){flash(b);},function(){fail(id);});
+      copy(val(id)).then(function(){flash(b);},function(){fail(id);});
     });
+  });
+  var all=document.getElementById('all');
+  all.addEventListener('click',function(){
+    var t=['Beneficiario: '+val('nome'),'IBAN: '+val('iban'),'BIC/SWIFT: '+val('bic')].join(String.fromCharCode(10));
+    copy(t).then(function(){flash(all);},function(){fail();});
   });
 })();
 </script>
