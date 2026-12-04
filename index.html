@@ -281,11 +281,15 @@ function calc(p){
   const base=r2(pkg+extra);
   const ing=ingresso(), tes=p.tess?0:LISTINO.tesseramento;
   const listino=r2(base+ing+tes);
+  // testimonial: non paga nulla (ingresso, attività, tesseramento); è un omaggio e prevale su sconti e buoni
+  const testi=!!p.testi;
+  const omaggio=testi?listino:0;
   let sconto=0,scLab='';
-  if(p.sc==='eur'){sconto=Math.min(base,Math.max(0,num(p.scEur)));scLab=eur(sconto)}
+  if(testi){}
+  else if(p.sc==='eur'){sconto=Math.min(base,Math.max(0,num(p.scEur)));scLab=eur(sconto)}
   else if(p.sc){sconto=Math.min(base,Math.round(base*(+p.sc)/100));scLab=p.sc+'%'}
-  const netto=r2(listino-sconto);
-  const vval=p.vou?Math.max(0,num(p.vval)):0;
+  const netto=r2(listino-sconto-omaggio);
+  const vval=(p.vou&&!testi)?Math.max(0,num(p.vval)):0;
   const buono=r2(Math.min(vval,netto)), residuo=r2(vval-buono);
   const dovuto=r2(netto-buono);
   // pagamento: un solo pagatore. L'importo incassato è quello scritto a mano (es. arrotondato);
@@ -303,7 +307,7 @@ function calc(p){
   const righe=[];
   if(contanti)righe.push({chi,metodo:'Contanti',imp:contanti});
   if(bonifico)righe.push({chi,metodo:'Bonifico',imp:bonifico});
-  return {pk,pkg,righeCal,extra,base,ing,tes,listino,sconto,scLab,netto,vval,buono,residuo,dovuto,incassato,diff,manuale,contanti,bonifico,righe};
+  return {pk,pkg,righeCal,extra,base,ing,tes,listino,sconto,scLab,testi,omaggio,netto,vval,buono,residuo,dovuto,incassato,diff,manuale,contanti,bonifico,righe};
 }
 function sigla(p,c){
   const parts=[];
@@ -339,7 +343,7 @@ const METODI_UI=[['Contanti','Contanti'],['Bonifico','Bonifico'],['Misto','Conta
 function payBox(p){
   return `
     <div class="pay-head"><span>Da pagare</span><strong data-out="dov2"></strong></div>
-    <p class="nopay hidden" data-box="nopay">Niente da pagare: tutto coperto da sconto o buono.</p>
+    <p class="nopay hidden" data-box="nopay" data-out="nopay"></p>
     <div data-box="payform">
       <p class="q">1. Chi paga?</p>
       <div class="seg" role="group" aria-label="Chi paga">
@@ -370,6 +374,7 @@ function card(p,i){
     <div class="p-head"><span class="p-num">${i+1}</span>
       <input data-f="nome" value="${esc(p.nome)}" placeholder="Nome e cognome" aria-label="Nome e cognome" autocomplete="off">
       <button class="x" data-act="del" aria-label="Rimuovi partecipante">×</button></div>
+    <label class="check"><input type="checkbox" data-f="testi" ${p.testi?'checked':''}> Testimonial: non paga ingresso e attività</label>
     <label>Attività</label>
     <select data-f="pac">${LISTINO.pacchetti.map(k=>opt(k.id,k.nome+(k.prezzo?(' – '+eur(k.prezzo)+(k.orario?'/h':'')):''),p.pac)).join('')}</select>
     <div class="row ${lez?'':'hidden'}" data-box="lez">
@@ -379,6 +384,7 @@ function card(p,i){
     <details ${Object.values(p.extra).some(v=>+v)?'open':''}><summary>Colpi extra <span data-out="extra"></span></summary>${calRows(p)}</details>
     <label class="check"><input type="checkbox" data-f="tess" ${p.tess?'checked':''}> Già tesserato quest’anno (niente ${eur(LISTINO.tesseramento)})</label>
 
+    <div data-box="scbuono">
     <p class="sublabel">Sconto</p>
     <div class="seg" role="group" aria-label="Sconto">
       ${[['','No']].concat(LISTINO.scontiPercentuali.map(x=>[String(x),x+'%'])).concat([['eur','€']]).map(([v,l])=>`<button data-act="sc" data-v="${v}" aria-pressed="${p.sc===v}">${l}</button>`).join('')}
@@ -396,6 +402,7 @@ function card(p,i){
       </div>
       <label>Emesso da</label><select data-f="vente">${opt('TDA','TDA',p.vente)}${opt('IDA','IDA',p.vente)}</select>
       <p class="note">Seleziona se è un buono International Defence Academy (IDA) o Tactical Defence Academy (TDA): si vede dal logo sul buono.</p>
+    </div>
     </div>
 
     <p class="sublabel">Pagamento</p>
@@ -489,6 +496,8 @@ function update(){
     if(altro&&document.activeElement!==selChi)selChi.innerHTML=altri.map(x=>opt(x.id,nomeDi(x.id),p.chi)).join('');
     el.querySelectorAll('[data-act="met"]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===p.metodo)));
     const nulla=c.dovuto<=0;
+    el.querySelector('[data-box="scbuono"]').classList.toggle('hidden',!!p.testi);
+    el.querySelector('[data-out="nopay"]').textContent=p.testi?'Testimonial: niente da pagare.':'Niente da pagare: tutto coperto da sconto o buono.';
     el.querySelector('[data-box="nopay"]').classList.toggle('hidden',!nulla);
     el.querySelector('[data-box="payform"]').classList.toggle('hidden',nulla);
     el.querySelector('[data-box="mixed"]').classList.toggle('hidden',p.metodo!=='Misto');
@@ -516,6 +525,7 @@ function update(){
     if(c.tes)det.push(['Tesseramento',c.tes]);
     let h=det.map(([l,v])=>`<div><span>${esc(l)}</span><span>${eur(v)}</span></div>`).join('');
     h+=`<div class="tot"><span>Listino</span><span>${eur(c.listino)}</span></div>`;
+    if(c.omaggio)h+=`<div><span>Testimonial</span><span>${eur(-c.omaggio)}</span></div>`;
     if(c.sconto)h+=`<div><span>Sconto ${esc(c.scLab)}</span><span>${eur(-c.sconto)}</span></div>`;
     if(c.buono)h+=`<div><span>Buono</span><span>${eur(-c.buono)}</span></div>`;
     h+=`<div class="tot"><span>Da pagare</span><span>${eur(c.dovuto)}</span></div>`;
@@ -524,11 +534,13 @@ function update(){
     el.querySelector('[data-out="dov"]').textContent=eur(c.dovuto);
     // controlli
     if(!p.nome.trim())pe.push('Manca nome e cognome.');
-    if(p.sc&&!p.motivo.trim())pe.push('Serve il motivo dello sconto.');
-    if(p.sc==='eur'&&!num(p.scEur))pe.push('Indica l’importo dello sconto.');
-    if(p.vou&&!p.vcod.trim())pe.push('Serve il codice del buono.');
-    else if(p.vou&&!COD_BUONO.test(p.vcod))pe.push('Il codice del buono deve avere 6 cifre esadecimali (0-9, A-F) con uno spazio dopo le prime 3, per esempio ABC 123.');
-    if(p.vou&&!num(p.vval))pe.push('Indica il valore del buono.');
+    if(!p.testi){
+      if(p.sc&&!p.motivo.trim())pe.push('Serve il motivo dello sconto.');
+      if(p.sc==='eur'&&!num(p.scEur))pe.push('Indica l’importo dello sconto.');
+      if(p.vou&&!p.vcod.trim())pe.push('Serve il codice del buono.');
+      else if(p.vou&&!COD_BUONO.test(p.vcod))pe.push('Il codice del buono deve avere 6 cifre esadecimali (0-9, A-F) con uno spazio dopo le prime 3, per esempio ABC 123.');
+      if(p.vou&&!num(p.vval))pe.push('Indica il valore del buono.');
+    }
     if(c.dovuto>0&&p.metodo==='Misto'){
       if(!num(p.cash))pe.push('Indica quanti contanti paga (il resto va in bonifico).');
       else if(num(p.cash)>c.incassato)pe.push(`I contanti superano l’importo pagato di ${eur(num(p.cash)-c.incassato)}.`);
@@ -538,15 +550,16 @@ function update(){
     pe.forEach(x=>errs.push(n+': '+x));
   });
   // riepilogo
-  let L=0,SC=0,BU=0,RES=0,nb=0,DF=0;const M={};LISTINO.metodi.forEach(m=>M[m]=0);
-  S.p.forEach(p=>{const c=C[p.id];L+=c.listino;SC+=c.sconto;BU+=c.buono;RES+=c.residuo;DF+=c.diff;if(p.vou)nb++;c.righe.forEach(r=>M[r.metodo]=(M[r.metodo]||0)+r.imp)});
-  DF=r2(DF);
+  let L=0,SC=0,BU=0,RES=0,nb=0,DF=0,TE=0,nt=0;const M={};LISTINO.metodi.forEach(m=>M[m]=0);
+  S.p.forEach(p=>{const c=C[p.id];L+=c.listino;SC+=c.sconto;TE+=c.omaggio;if(c.testi)nt++;BU+=c.buono;RES+=c.residuo;DF+=c.diff;if(p.vou&&!p.testi)nb++;c.righe.forEach(r=>M[r.metodo]=(M[r.metodo]||0)+r.imp)});
+  DF=r2(DF);TE=r2(TE);
   const inc=Object.values(M).reduce((a,b)=>a+b,0);
-  const quadra=Math.abs(L-SC-BU+DF-inc)<0.005;
+  const quadra=Math.abs(L-SC-TE-BU+DF-inc)<0.005;
   $('#sum').innerHTML=`
     <div><span>Partecipanti</span><span>${S.p.length}</span></div>
     <div><span>Totale a listino</span><span>${eur(L)}</span></div>
     <div><span>Sconti</span><span>${eur(-SC)}</span></div>
+    ${nt?`<div><span>Testimonial (${nt})</span><span>${eur(-TE)}</span></div>`:''}
     <div><span>Buoni usati (${nb})</span><span>${eur(-BU)}</span></div>
     ${DF?`<div><span>${DF>0?'Arrotondamenti':'Importi mancanti'}</span><span>${DF>0?'+':''}${eur(DF)}</span></div>`:''}
     ${LISTINO.metodi.filter(m=>m!=='Contanti').map(m=>`<div><span>Incassato – ${m.toLowerCase()}</span><span>${eur(M[m])}</span></div>`).join('')}
@@ -568,7 +581,8 @@ function update(){
     if(!metodo)metodo=p.vou&&c.buono?'Voucher':'—';
     if(forOthers[p.id].length)note.push('Paga anche per '+forOthers[p.id].join(', '));
     if(byOthers[p.id].length)note.push('Pagato da '+byOthers[p.id].join(', '));
-    if(p.vou)note.push(`Buono ${p.vcod.trim()||'?'} ${p.vente} ${eur(c.vval)}`+(c.residuo?` (residuo ${eur(c.residuo)})`:''));
+    if(c.testi)note.push('Testimonial: nessun importo dovuto');
+    if(p.vou&&!c.testi)note.push(`Buono ${p.vcod.trim()||'?'} ${p.vente} ${eur(c.vval)}`+(c.residuo?` (residuo ${eur(c.residuo)})`:''));
     if(c.sconto)note.push(`Sconto ${c.scLab==eur(c.sconto)?eur(c.sconto):c.scLab+' = '+eur(c.sconto)}: ${p.motivo.trim()||'motivo?'}`);
     if(c.diff>0)note.push(`Arrotondato: dovuto ${eur(c.dovuto)}, pagato ${eur(c.incassato)}`);
     else if(c.diff<0)note.push(`Pagato ${eur(c.incassato)} su ${eur(c.dovuto)} dovuti: mancano ${eur(-c.diff)}`);
@@ -576,7 +590,7 @@ function update(){
     if(nota)note.push(nota);
     lines.push([nomeDi(p.id),sigla(p,c),eur(c.listino),eur(incP),metodo,note.join('; ')].join(' | '));
   });
-  lines.push('',`Listino ${eur(L)} – Sconti ${eur(SC)} – Buoni ${eur(BU)}`+(DF?` – ${DF>0?'Arrotondamenti':'Importi mancanti'} ${eur(DF)}`:'')+` – Incassato ${eur(inc)}`);
+  lines.push('',`Listino ${eur(L)} – Sconti ${eur(SC)}`+(TE?` – Testimonial ${eur(TE)}`:'')+` – Buoni ${eur(BU)}`+(DF?` – ${DF>0?'Arrotondamenti':'Importi mancanti'} ${eur(DF)}`:'')+` – Incassato ${eur(inc)}`);
   const notaG=String(S.nota||'').trim();
   if(notaG)lines.push('','Note: '+notaG);
   $('#out').value=lines.join('\n');
