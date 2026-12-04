@@ -27,7 +27,7 @@ h1{font-family:Orbitron,"Arial Black",sans-serif;font-weight:900;text-transform:
 .field{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--gold);padding:14px 14px 16px;margin-bottom:14px}
 .label{font-family:Orbitron,sans-serif;font-weight:500;font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
 .value{font-size:19px;font-weight:600;line-height:1.35;margin:0 0 14px;word-break:break-word;user-select:all;-webkit-user-select:all}
-.value.iban{font-family:ui-monospace,"SF Mono",Consolas,Menlo,monospace;font-size:clamp(16px,5vw,21px);letter-spacing:.5px}
+.value.iban{font-family:ui-monospace,"SF Mono",Consolas,Menlo,monospace;font-size:min(21px,calc((100vw - 80px)/16.8));letter-spacing:0;white-space:nowrap;word-break:normal}
 button{font:inherit;cursor:pointer;border-radius:0;min-height:48px;width:100%;
   font-family:Orbitron,sans-serif;font-weight:700;font-size:14px;letter-spacing:1px;text-transform:uppercase;
   background:var(--gold);color:var(--on-gold);border:2px solid var(--gold);padding:10px 16px;transition:background .15s,color .15s}
@@ -66,7 +66,7 @@ button.sm{min-height:40px;font-size:12px;padding:6px 12px}
 
   <section class="field">
     <p class="label">IBAN</p>
-    <p class="value iban" id="iban" data-raw="IT07H3689301600000000008985">IT07 H368 9301 6000 0000 0008 985</p>
+    <p class="value iban" id="iban" data-raw="IT07H3689301600000000008985">IT07H3689301600000000008985</p>
     <button type="button" data-target="iban">Copia IBAN</button>
   </section>
 
@@ -104,9 +104,9 @@ button.sm{min-height:40px;font-size:12px;padding:6px 12px}
 <script>
 (function(){
   var ibanEl=document.getElementById('iban');
-  // IBAN mostrato a gruppi di 4 per leggerlo meglio, copiato senza spazi
+  // IBAN sempre tutto attaccato, senza spazi (sia mostrato sia copiato)
   var raw=ibanEl.dataset.raw.replace(/\s+/g,'').toUpperCase();
-  ibanEl.textContent=raw.replace(/(.{4})/g,'$1 ').trim();
+  ibanEl.textContent=raw;
   var nome=document.getElementById('nome').textContent.trim();
   var status=document.getElementById('status');
   var HINT=status.textContent;
