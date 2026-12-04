@@ -36,6 +36,19 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 button.done{background:#fff;border-color:#fff;color:var(--on-gold)}
 button.all{background:transparent;color:var(--gold);margin-top:6px}
 button.all:hover{background:var(--gold);color:var(--on-gold)}
+details{margin-top:26px;border-top:1px solid var(--line);padding-top:6px}
+summary{cursor:pointer;list-style:none;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  font-family:Orbitron,sans-serif;font-weight:700;font-size:13px;letter-spacing:1px;text-transform:uppercase;color:var(--gold)}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-size:22px;line-height:1}
+details[open] summary::after{content:"−"}
+summary:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+summary small{display:block;color:var(--muted);font-family:"Open Sans",sans-serif;font-weight:400;font-size:12px;letter-spacing:0;text-transform:none;margin-top:2px}
+.intl .field{padding:12px 12px 12px;margin-bottom:10px}
+.intl .value{font-size:16px;margin-bottom:10px}
+.intl .value.mono{font-family:ui-monospace,"SF Mono",Consolas,Menlo,monospace;letter-spacing:.5px}
+button.sm{min-height:40px;font-size:12px;padding:6px 12px}
+.note{color:var(--muted);font-size:13px;margin:4px 0 12px}
 .hint{text-align:center;color:var(--muted);font-size:13px;margin:22px 0 0}
 </style>
 </head>
@@ -53,11 +66,39 @@ button.all:hover{background:var(--gold);color:var(--on-gold)}
 
   <section class="field">
     <p class="label">IBAN</p>
-    <p class="value iban" id="iban" data-raw="IT07H3689301600000000008985">IT07 H368 9301 6000 0000 0089 85</p>
+    <p class="value iban" id="iban" data-raw="IT07H3689301600000000008985">IT07 H368 9301 6000 0000 0008 985</p>
     <button type="button" data-target="iban">Copia IBAN</button>
   </section>
 
   <button type="button" class="all" id="all">Copia tutto</button>
+
+  <details class="intl">
+    <summary><span>Bonifico dall'estero<small>International transfer · non-SEPA / other currencies</small></span></summary>
+    <p class="note">Transfers in other currencies are automatically converted to EUR.<br>I bonifici in altre valute vengono convertiti automaticamente in EUR.</p>
+
+    <section class="field">
+      <p class="label">Beneficiary address · Indirizzo</p>
+      <p class="value" id="addr">VIA MARCONI N. 250, QUARTU SANT'ELENA, 09045, Italy</p>
+      <button type="button" class="sm" data-target="addr">Copy / Copia</button>
+    </section>
+    <section class="field">
+      <p class="label">BIC / SWIFT</p>
+      <p class="value mono" id="bic">VIMNITM2XXX</p>
+      <button type="button" class="sm" data-target="bic">Copy / Copia</button>
+    </section>
+    <section class="field">
+      <p class="label">Bank · Banca</p>
+      <p class="value" id="bank">Vivid Money S.A., Italian Branch, Piazza Gae Aulenti 1/Tower B, Milan, 20124, Italy</p>
+      <button type="button" class="sm" data-target="bank">Copy / Copia</button>
+    </section>
+    <section class="field">
+      <p class="label">Intermediary BIC · BIC intermediario</p>
+      <p class="value mono" id="ibic">TRWIBEB3XXX</p>
+      <button type="button" class="sm" data-target="ibic">Copy / Copia</button>
+    </section>
+    <button type="button" class="all" id="allintl">Copy all / Copia tutto (international)</button>
+  </details>
+
   <p class="hint" id="status" role="status" aria-live="polite">Tocca un pulsante per copiare, poi incolla nell'app della tua banca.</p>
 </main>
 <script>
@@ -80,18 +121,30 @@ button.all:hover{background:var(--gold);color:var(--on-gold)}
       document.body.removeChild(t);
     });
   }
-  function flash(btn,msg){
-    var old=btn.textContent;btn.textContent='Copiato ✓';btn.classList.add('done');status.textContent=msg;
+  function flash(btn,msg,label){
+    var old=btn.textContent;btn.textContent=label||'Copiato ✓';btn.classList.add('done');status.textContent=msg;
     setTimeout(function(){btn.textContent=old;btn.classList.remove('done');status.textContent=HINT;},1800);
   }
   function fail(){status.textContent='Copia non riuscita: tieni premuto sul testo e scegli "Copia".';}
 
+  function val(id){return id==='iban'?raw:document.getElementById(id).textContent.trim();}
+  var MSG={nome:'Beneficiario copiato.',iban:'IBAN copiato.'};
   document.querySelectorAll('button[data-target]').forEach(function(b){
     b.addEventListener('click',function(){
       var id=b.dataset.target;
-      var text=id==='iban'?raw:nome;
-      copy(text).then(function(){flash(b,id==='iban'?'IBAN copiato.':'Beneficiario copiato.');},fail);
+      copy(val(id)).then(function(){flash(b,MSG[id]||'Copiato.',b.classList.contains('sm')?'Copied ✓':'Copiato ✓');},fail);
     });
+  });
+  var allintl=document.getElementById('allintl');
+  allintl.addEventListener('click',function(){
+    var t='Beneficiary: '+nome+'
+Beneficiary address: '+val('addr')+'
+IBAN: '+raw+'
+BIC/SWIFT: '+val('bic')+
+          '
+Bank: '+val('bank')+'
+Intermediary BIC: '+val('ibic');
+    copy(t).then(function(){flash(allintl,'All international details copied.','Copied ✓');},fail);
   });
   var all=document.getElementById('all');
   all.addEventListener('click',function(){
