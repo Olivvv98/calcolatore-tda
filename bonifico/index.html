@@ -10,106 +10,61 @@
 <meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Open+Sans:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#1B1B1B;--card:#232323;--line:#3A3A3A;--ink:#F2F2F2;--muted:#A8A8A8;--gold:#E8AC46;--on-gold:#1B1B1B}
+:root{--bg:#1B1B1B;--card:#222;--line:#333;--ink:#F2F2F2;--muted:#9A9A9A;--gold:#E8AC46;
+  --vs:min(18px,calc((100vw - 64px)/16.8))}
 *,*::before,*::after{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.5 "Open Sans",Arial,sans-serif;
   padding:env(safe-area-inset-top) 0 calc(24px + env(safe-area-inset-bottom))}
-header{background:#000;display:flex;justify-content:center;padding:14px 16px}
-header img{width:56px;height:56px;display:block}
-main{max-width:520px;margin:0 auto;padding:28px 16px 0}
+header{background:#000;border-bottom:2px solid var(--gold);display:flex;justify-content:center;padding:12px 16px}
+header img{width:48px;height:48px;display:block}
+main{max-width:480px;margin:0 auto;padding:28px 16px 0}
 h1{font-family:Orbitron,"Arial Black",sans-serif;font-weight:900;text-transform:uppercase;letter-spacing:.5px;
-  font-size:clamp(20px,6.4vw,30px);line-height:1.15;margin:0 0 6px;text-align:center}
-.sub{margin:0 0 26px;text-align:center;color:var(--gold);font-family:Orbitron,sans-serif;font-weight:500;
-  font-size:13px;letter-spacing:1px;text-transform:uppercase}
-.field{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--gold);padding:14px 14px 16px;margin-bottom:14px}
-.label{font-family:Orbitron,sans-serif;font-weight:500;font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
-.value{font-size:19px;font-weight:600;line-height:1.35;margin:0 0 14px;word-break:break-word;user-select:all;-webkit-user-select:all}
-.value.iban{font-family:ui-monospace,"SF Mono",Consolas,Menlo,monospace;font-size:min(21px,calc((100vw - 80px)/16.8));letter-spacing:0;white-space:nowrap;word-break:normal}
-button{font:inherit;cursor:pointer;border-radius:0;min-height:48px;width:100%;
-  font-family:Orbitron,sans-serif;font-weight:700;font-size:14px;letter-spacing:1px;text-transform:uppercase;
-  background:var(--gold);color:var(--on-gold);border:2px solid var(--gold);padding:10px 16px;transition:background .15s,color .15s}
-button:hover{background:transparent;color:var(--gold)}
-button:focus-visible{outline:2px solid #fff;outline-offset:2px}
-button.done{background:#fff;border-color:#fff;color:var(--on-gold)}
-button.all{background:transparent;color:var(--gold);margin-top:6px}
-button.all:hover{background:var(--gold);color:var(--on-gold)}
-details{margin-top:26px;border-top:1px solid var(--line);padding-top:6px}
-summary{cursor:pointer;list-style:none;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:12px;
-  font-family:Orbitron,sans-serif;font-weight:700;font-size:13px;letter-spacing:1px;text-transform:uppercase;color:var(--gold)}
-summary::-webkit-details-marker{display:none}
-summary::after{content:"+";font-size:22px;line-height:1}
-details[open] summary::after{content:"−"}
-summary:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-summary small{display:block;color:var(--muted);font-family:"Open Sans",sans-serif;font-weight:400;font-size:12px;letter-spacing:0;text-transform:none;margin-top:2px}
-.intl .field{padding:12px 12px 12px;margin-bottom:10px}
-.intl .value{font-size:16px;margin-bottom:10px}
-.intl .value.mono{font-family:ui-monospace,"SF Mono",Consolas,Menlo,monospace;letter-spacing:.5px}
-button.sm{min-height:40px;font-size:12px;padding:6px 12px}
-.note{color:var(--muted);font-size:13px;margin:4px 0 12px}
-.hint{text-align:center;color:var(--muted);font-size:13px;margin:22px 0 0}
+  font-size:clamp(18px,6vw,26px);line-height:1.2;margin:0 0 4px;text-align:center}
+.sub{margin:0 0 22px;text-align:center;color:var(--muted);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line)}
+.row{padding:14px 16px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:4px}
+.label{font-size:13px;color:var(--muted)}
+.value{margin:0;font-size:var(--vs);font-weight:600;line-height:1.4;word-break:break-word;user-select:all;-webkit-user-select:all}
+.value.mono{font-family:ui-monospace,"SF Mono",Consolas,Menlo,monospace;font-weight:500;white-space:nowrap;word-break:normal}
+button{font:inherit;font-size:13px;cursor:pointer;border-radius:4px;min-width:72px;min-height:32px;padding:3px 12px;
+  background:transparent;color:var(--ink);border:1px solid #555;transition:border-color .15s,color .15s}
+button:hover{border-color:var(--ink)}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+button.done{border-color:var(--gold);color:var(--gold)}
+.hint{text-align:center;color:var(--muted);font-size:13px;margin:16px 0 0;min-height:20px}
 </style>
 </head>
 <body>
-<header><img src="../icon-192.png" alt="Tactical Defence Academy" width="56" height="56"></header>
+<header><img src="../icon-192.png" alt="Tactical Defence Academy" width="48" height="48"></header>
 <main>
   <h1>Dati per il bonifico</h1>
   <p class="sub">Tactical Defence Academy</p>
 
-  <section class="field">
-    <p class="label">Beneficiario</p>
-    <p class="value" id="nome">TACTICAL DEFENCE ACADEMY S.S.D. A R.L.</p>
-    <button type="button" data-target="nome">Copia beneficiario</button>
-  </section>
-
-  <section class="field">
-    <p class="label">IBAN</p>
-    <p class="value iban" id="iban" data-raw="IT07H3689301600000000008985">IT07H3689301600000000008985</p>
-    <button type="button" data-target="iban">Copia IBAN</button>
-  </section>
-
-  <button type="button" class="all" id="all">Copia tutto</button>
-
-  <details class="intl">
-    <summary><span>Bonifico dall'estero<small>International transfer · non-SEPA / other currencies</small></span></summary>
-    <p class="note">Transfers in other currencies are automatically converted to EUR.<br>I bonifici in altre valute vengono convertiti automaticamente in EUR.</p>
-
-    <section class="field">
-      <p class="label">Beneficiary address · Indirizzo</p>
-      <p class="value" id="addr">VIA MARCONI N. 250, QUARTU SANT'ELENA, 09045, Italy</p>
-      <button type="button" class="sm" data-target="addr">Copy / Copia</button>
-    </section>
-    <section class="field">
-      <p class="label">BIC / SWIFT</p>
+  <div class="card">
+    <div class="row">
+      <div class="head"><span class="label">Beneficiario</span><button type="button" data-target="nome">Copia</button></div>
+      <p class="value" id="nome">TACTICAL DEFENCE ACADEMY S.S.D. A R.L.</p>
+    </div>
+    <div class="row">
+      <div class="head"><span class="label">IBAN</span><button type="button" data-target="iban">Copia</button></div>
+      <p class="value mono" id="iban">IT07H3689301600000000008985</p>
+    </div>
+    <div class="row">
+      <div class="head"><span class="label">BIC / SWIFT</span><button type="button" data-target="bic">Copia</button></div>
       <p class="value mono" id="bic">VIMNITM2XXX</p>
-      <button type="button" class="sm" data-target="bic">Copy / Copia</button>
-    </section>
-    <section class="field">
-      <p class="label">Bank · Banca</p>
-      <p class="value" id="bank">Vivid Money S.A., Italian Branch, Piazza Gae Aulenti 1/Tower B, Milan, 20124, Italy</p>
-      <button type="button" class="sm" data-target="bank">Copy / Copia</button>
-    </section>
-    <section class="field">
-      <p class="label">Intermediary BIC · BIC intermediario</p>
-      <p class="value mono" id="ibic">TRWIBEB3XXX</p>
-      <button type="button" class="sm" data-target="ibic">Copy / Copia</button>
-    </section>
-    <button type="button" class="all" id="allintl">Copy all / Copia tutto (international)</button>
-  </details>
+    </div>
+  </div>
 
-  <p class="hint" id="status" role="status" aria-live="polite">Tocca un pulsante per copiare, poi incolla nell'app della tua banca.</p>
+  <p class="hint" id="status" role="status" aria-live="polite"></p>
 </main>
 <script>
 (function(){
-  var ibanEl=document.getElementById('iban');
-  // IBAN sempre tutto attaccato, senza spazi (sia mostrato sia copiato)
-  var raw=ibanEl.dataset.raw.replace(/\s+/g,'').toUpperCase();
-  ibanEl.textContent=raw;
-  var nome=document.getElementById('nome').textContent.trim();
   var status=document.getElementById('status');
-  var HINT=status.textContent;
 
   // 1) metodo "classico" subito, dentro il tocco dell'utente (il più compatibile)
   // 2) API moderna degli appunti  3) se tutto fallisce, seleziona il testo
@@ -127,34 +82,24 @@ button.sm{min-height:40px;font-size:12px;padding:6px 12px}
     if(navigator.clipboard&&window.isSecureContext){return navigator.clipboard.writeText(text);}
     return Promise.reject(new Error('no clipboard'));
   }
-  function flash(btn,msg,label){
-    var old=btn.textContent;btn.textContent=label||'Copiato ✓';btn.classList.add('done');status.textContent=msg;
-    setTimeout(function(){btn.textContent=old;btn.classList.remove('done');status.textContent=HINT;},1800);
+  function flash(btn){
+    var old=btn.textContent;btn.textContent='Copiato ✓';btn.classList.add('done');
+    setTimeout(function(){btn.textContent=old;btn.classList.remove('done');},1800);
   }
   function fail(id){
-    var el=id&&document.getElementById(id);
-    if(el){var r=document.createRange();r.selectNodeContents(el);var sel=window.getSelection();sel.removeAllRanges();sel.addRange(r);
-      status.textContent='Testo selezionato: tocca "Copia" nel menu che compare. / Text selected: tap "Copy".';}
-    else{status.textContent='Copia non riuscita: seleziona il testo e scegli "Copia".';}
+    var el=document.getElementById(id);
+    var r=document.createRange();r.selectNodeContents(el);
+    var sel=window.getSelection();sel.removeAllRanges();sel.addRange(r);
+    status.textContent='Testo selezionato: tocca "Copia" nel menu che compare.';
+    setTimeout(function(){status.textContent='';},5000);
   }
 
-  function val(id){return id==='iban'?raw:document.getElementById(id).textContent.trim();}
-  var MSG={nome:'Beneficiario copiato.',iban:'IBAN copiato.'};
   document.querySelectorAll('button[data-target]').forEach(function(b){
     b.addEventListener('click',function(){
       var id=b.dataset.target;
-      copy(val(id)).then(function(){flash(b,MSG[id]||'Copiato.',b.classList.contains('sm')?'Copied ✓':'Copiato ✓');},function(){fail(id);});
+      var text=document.getElementById(id).textContent.trim();
+      copy(text).then(function(){flash(b);},function(){fail(id);});
     });
-  });
-  var allintl=document.getElementById('allintl');
-  allintl.addEventListener('click',function(){
-    var t=['Beneficiary: '+nome,'Beneficiary address: '+val('addr'),'IBAN: '+raw,'BIC/SWIFT: '+val('bic'),
-           'Bank: '+val('bank'),'Intermediary BIC: '+val('ibic')].join('\n');
-    copy(t).then(function(){flash(allintl,'All international details copied.','Copied ✓');},function(){fail();});
-  });
-  var all=document.getElementById('all');
-  all.addEventListener('click',function(){
-    copy('Beneficiario: '+nome+'\nIBAN: '+raw).then(function(){flash(all,'Beneficiario e IBAN copiati.');},function(){fail();});
   });
 })();
 </script>
